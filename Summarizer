@@ -1,0 +1,36 @@
+from pytube import YouTube
+import re
+
+def sanitize_filename(text):
+    return re.sub(r'[\\/*?:"<>|]', '', text)
+
+def get_first_four_words(title):
+    words = title.strip().split()
+    return sanitize_filename('_'.join(words[:4]))
+
+def download_caption(video_url):
+    try:
+        yt = YouTube(video_url)
+        title = yt.title
+        file_name = get_first_four_words(title) + '.txt'
+
+        # Try to get English caption (if available)
+        caption = yt.captions.get_by_language_code('en')
+        if not caption:
+            print("No English subtitles available.")
+            return
+
+        # Convert to text and save
+        text = caption.xml_captions
+        with open(file_name, 'w', encoding='utf-8') as f:
+            for line in text.split('\n'):
+                if '-->' not in line and not line.strip().isdigit():
+                    f.write(line.strip() + '\n')
+
+        print(f"\nTranscript saved as: {file_name}")
+    except Exception as e:
+        print(f"Error: {e}")
+
+if __name__ == '__main__':
+    link = input("Paste the YouTube video link here: ")
+    download_caption(link)
